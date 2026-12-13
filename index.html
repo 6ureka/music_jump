@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#172033"><title>음악 줄넘기 편집실</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;color:#172033;background:#f4f6fa}
-*{box-sizing:border-box}body{margin:0;padding-bottom:190px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;padding-bottom:190px}
 header{background:#172033;color:#fff;padding:20px 16px;text-align:center}header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#c8d0df;font-size:14px}
 .wrap{max-width:760px;margin:auto;padding:14px}
 .panel{background:#fff;border:1px solid #e3e8f0;border-radius:18px;padding:16px;margin-bottom:14px}
@@ -21,11 +21,16 @@ button.soft,.filebtn.soft{background:#e9eef6;color:#203047}button:disabled{opaci
 input.time{width:84px;font:inherit;font-size:17px;text-align:center;padding:8px;border:1px solid #cbd5e1;border-radius:10px}
 .seg button{flex:1;background:#e9eef6;color:#203047}.seg button.on{background:#172033;color:#fff}
 .tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.beat{border:2px dashed #c5d1e6;border-radius:14px;padding:12px;margin-top:12px}.beat label{font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}.beat select{width:auto;min-height:44px}.beat input{width:78px;font:inherit;font-size:17px;text-align:center;padding:8px;border:1px solid #cbd5e1;border-radius:10px}
+.fxlabel{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+select{width:100%;min-height:52px;font:inherit;font-size:17px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#172033}
+.line button{flex-shrink:0}#fxListen,#fxAdd{min-height:50px;font-size:16px}
 .item{display:flex;align-items:center;gap:6px;border-top:1px solid #edf0f5;padding:8px 0}.item span{flex:1;font-size:15px}.item button{min-height:40px;padding:6px 11px;font-size:14px}
 .dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #d8dfea;padding:10px 12px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #17203318}
 .dock>div{max-width:736px;margin:auto}canvas{width:100%;height:72px;display:block;background:#eef2f9;border-radius:10px;touch-action:none;cursor:pointer}
 .controls{display:flex;gap:8px;align-items:center;margin-top:8px}#play{flex:1;background:#17864b;font-size:19px;min-height:56px}
-#clock{font-variant-numeric:tabular-nums;font-size:15px;font-weight:700;min-width:104px;text-align:right}
+#clock{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;min-width:52px;text-align:right;white-space:pre;line-height:1.5}
+#play,#cut{white-space:nowrap}
 #status{font-size:14px;color:#2459c9;min-height:19px;margin-top:4px;text-align:center}
 footer{text-align:center;color:#8290a3;font-size:12px;padding:10px;line-height:1.6}
 </style></head><body>
@@ -34,14 +39,23 @@ footer{text-align:center;color:#8290a3;font-size:12px;padding:10px;line-height:1
 <section class="panel"><h2>① 노래 넣기</h2>
 <label class="filebtn">➕ 노래 고르기<input id="songFile" type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.aac,.caf"></label>
 <p class="hint">여러 곡을 넣으면 위에서부터 차례로 이어집니다. 시간은 <b>1:25</b>(1분 25초) 또는 초(<b>85</b>)로 적어도 돼요.</p>
+<p class="hint">✂️ <b>자르기</b>: 아래 막대에서 자를 곳을 누르고 <b>자르기</b>를 누르면 둘로 나뉘어요. 필요 없는 조각은 <b>🗑 빼기</b>를 누르세요.</p>
+<div class="beat"><b>🥁 저작권 걱정 없는 비트 만들기</b>
+<div class="line"><label>빠르기(BPM) <input id="bpm" type="number" min="60" max="200" value="140"></label>
+<label>길이 <select id="beatLen"><option value="30">30초</option><option value="60">1분</option><option value="120" selected>2분</option></select></label></div>
+<button type="button" id="makeBeat" style="width:100%">➕ 비트 추가</button></div>
 <div id="clips"></div></section>
 
 <section class="panel"><h2>② 효과음 넣기</h2>
-<p class="hint">아래 막대에서 넣을 곳을 누르고 <b>➕ 추가</b>를 누르세요.</p>
-<div id="fxButtons"></div>
+<p class="hint">아래 막대에서 넣을 곳을 누른 뒤, 효과음을 고르고 <b>➕ 추가</b>를 누르세요.</p>
+<label for="fxSelect" class="fxlabel">효과음 종류</label>
+<select id="fxSelect"></select>
+<div class="line"><button type="button" id="fxListen" class="soft" style="flex:1">🔊 미리 듣기</button><button type="button" id="fxAdd" style="flex:1">➕ 추가</button></div>
+<button type="button" id="fxDelete" class="soft" hidden>🗑 이 효과음 지우기</button>
 <div id="placed"></div>
-<p></p><label class="filebtn soft">📁 새 효과음 파일 불러오기<input id="fxFile" type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.aac,.caf"></label>
-<p class="hint">여기서 추가한 효과음은 <b>이 기기</b>에 계속 남습니다. 모든 기기에서 쓰려면 GitHub의 effects 폴더에 올리세요.</p></section>
+<p></p><button type="button" id="record" class="soft" style="width:100%;margin-bottom:8px">🎤 내 목소리 녹음</button>
+<label class="filebtn soft">📁 새 효과음 파일 불러오기<input id="fxFile" type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.aac,.caf"></label>
+<p class="hint">여기서 추가한 효과음은 <b>이 기기</b>에만 저장돼요. 원본 파일은 따로 보관하세요. 모든 기기에서 쓰려면 GitHub의 effects 폴더에 올리세요.</p></section>
 
 <section class="panel"><h2>③ 저장하기</h2>
 <div class="line"><button id="saveMp3" style="flex:1" disabled>💾 MP3로 저장</button><button id="saveWav" class="soft" style="flex:1" disabled>WAV로 저장</button></div>
@@ -51,7 +65,8 @@ footer{text-align:center;color:#8290a3;font-size:12px;padding:10px;line-height:1
 
 <div class="dock"><div>
 <canvas id="wave" aria-label="완성본 타임라인"></canvas>
-<div class="controls"><button id="back" class="soft" disabled>⏮ 처음</button><button id="play" disabled>▶ 미리 듣기</button><div id="clock">0:00.0 / 0:00.0</div></div>
+<div class="controls"><button id="back" class="soft" disabled aria-label="처음으로">⏮</button><button id="cut" class="soft" disabled>✂️ 자르기</button><button id="play" disabled>▶ 미리 듣기</button><div id="clock">0:00.0
+0:00.0</div></div>
 <div id="status" role="status">노래를 먼저 넣어 주세요.</div>
 </div></div>
 
@@ -123,9 +138,11 @@ function build(){
   const sr=context().sampleRate,parts=clips.map(clipAudio);
   const length=parts.reduce((n,p)=>n+p[0].length,0),out=[new Float32Array(length),new Float32Array(length)];
   let at=0;
-  for(const p of parts){const n=p[0].length,fade=Math.min(Math.floor(sr*.15),n>>1);
-    for(let c=0;c<2;c++){out[c].set(p[c],at);for(let i=0;i<fade;i++){const g=i/fade;out[c][at+i]*=g;out[c][at+n-1-i]*=g}}
-    at+=n}
+  const joined=(a,b)=>a&&b&&a.data===b.data&&a.end===b.start&&a.rate===b.rate;
+  parts.forEach((p,k)=>{const n=p[0].length,fade=Math.min(Math.floor(sr*.15),n>>1);
+    const head=!joined(clips[k-1],clips[k]),tail=!joined(clips[k],clips[k+1]);
+    for(let c=0;c<2;c++){out[c].set(p[c],at);for(let i=0;i<fade;i++){const g=i/fade;if(head)out[c][at+i]*=g;if(tail)out[c][at+n-1-i]*=g}}
+    at+=n})
   for(const e of placed){const s=fxAudio(e.id);if(!s)continue;const off=Math.floor(e.at*sr);
     for(let c=0;c<2;c++)for(let i=0;i<s[c].length&&off+i<length;i++)out[c][off+i]+=s[c][i]}
   for(const d of out)for(let i=0;i<d.length;i++)if(d[i]>1)d[i]=1;else if(d[i]<-1)d[i]=-1;
@@ -133,11 +150,11 @@ function build(){
 }
 function refresh(){
   const playing=!!source;stop();clearTimeout(timer);
-  const has=clips.length>0;['play','back','saveMp3','saveWav'].forEach(i=>$(i).disabled=true);
+  const has=clips.length>0;['play','back','cut','saveMp3','saveWav'].forEach(i=>$(i).disabled=true);
   if(has)say('미리 듣기를 준비하는 중…');
   timer=setTimeout(()=>{
     mix=build();
-    if(mix){pos=Math.min(pos,mix.dur);makePeaks();['play','back','saveMp3','saveWav'].forEach(i=>$(i).disabled=false);say('바뀐 내용이 반영됐어요. ▶ 눌러 확인하세요.')}
+    if(mix){pos=Math.min(pos,mix.dur);makePeaks();['play','back','cut','saveMp3','saveWav'].forEach(i=>$(i).disabled=false);say('바뀐 내용이 반영됐어요. ▶ 눌러 확인하세요.')}
     else{pos=0;peaks=[];say('노래를 먼저 넣어 주세요.')}
     renderPlaced();draw();if(playing&&mix)play();
   },30);
@@ -165,12 +182,54 @@ function draw(){
   peaks.forEach((p,x)=>{g.fillStyle=x/W<t/d?'#2459c9':'#9fb0cf';g.fillRect(x,H/2-p*32,1,Math.max(1,p*64))});
   if(d){g.fillStyle='#e58a00';placed.forEach(e=>{if(e.at<d){g.fillRect(e.at/d*W-1,0,3,H);g.beginPath();g.arc(e.at/d*W,8,7,0,7);g.fill()}});
     g.fillStyle='#d91f3d';g.fillRect(t/d*W-2,0,4,H)}
-  $('clock').textContent=fmt(t)+' / '+fmt(d);
+  $('clock').textContent=fmt(t)+'\n'+fmt(d);
 }
 const pointer=ev=>{if(!mix)return;const r=$('wave').getBoundingClientRect();seek((ev.clientX-r.left)/r.width*mix.dur)};
 $('wave').addEventListener('pointerdown',pointer);
 $('play').onclick=()=>source?stop():play();
 $('back').onclick=()=>seek(0);
+$('cut').onclick=()=>{
+  const t=now();let offset=0;
+  for(let i=0;i<clips.length;i++){
+    const c=clips[i],len=(c.end-c.start)/c.rate;
+    if(t<offset+len){
+      const at=Math.round((c.start+(t-offset)*c.rate)*10)/10;
+      if(at-c.start<.5||c.end-at<.5)break;
+      clips.splice(i,1,{...c,end:at},{...c,start:at});pos=t;renderClips();refresh();
+      return;
+    }
+    offset+=len;
+  }
+  say('⚠️ 막대에서 곡의 중간 부분을 누른 뒤 자르세요.');
+};
+
+/* ---------- 비트 ---------- */
+function makeBeat(bpm,seconds){
+  const sr=context().sampleRate,beat=60/bpm,beats=Math.ceil(seconds/beat/4)*4,out=new Float32Array(Math.round(beats*beat*sr));
+  const add=(when,dur,fn)=>{const off=Math.round(when*sr);for(let i=0;i<dur*sr&&off+i<out.length;i++)out[off+i]+=fn(i/sr)};
+  let last=0;const noise=()=>Math.random()*2-1;
+  for(let b=0;b<beats;b++){const t=b*beat;
+    add(t,.18,x=>Math.sin(2*Math.PI*(50*x+100*(1-Math.exp(-x*30))/30))*.45*Math.exp(-x*18));
+    if(b%2)add(t,.14,x=>noise()*.2*Math.exp(-x*28));
+    add(t+beat/2,.06,x=>{const n=noise(),h=n-last;last=n;return h*.1*Math.exp(-x*60)});
+  }
+  return [out,out];
+}
+$('makeBeat').onclick=()=>{
+  const bpm=Math.round(+$('bpm').value);
+  if(!(bpm>=60&&bpm<=200))return say('⚠️ 빠르기는 60에서 200 사이로 적어 주세요.');
+  const data=makeBeat(bpm,+$('beatLen').value),total=data[0].length/context().sampleRate;
+  clips.push({name:'비트 '+bpm,data,total,start:0,end:total,rate:1,bpm});dirtySave=true;renderClips();refresh();
+};
+/* 비트 위에서는 가장 가까운 박자에 맞추기 */
+function snap(t){
+  let offset=0;
+  for(const c of clips){const len=(c.end-c.start)/c.rate;
+    if(t<offset+len){if(!c.bpm)return t;const beat=60/(c.bpm*c.rate),first=offset-c.start/c.rate;
+      return Math.max(0,first+Math.round((t-first)/beat)*beat)}
+    offset+=len}
+  return t;
+}
 
 /* ---------- 노래 ---------- */
 function renderClips(){
@@ -214,20 +273,21 @@ $('songFile').onchange=async ev=>{
 
 /* ---------- 효과음 ---------- */
 function renderFx(){
-  const box=$('fxButtons');box.textContent='';
-  for(const f of allFx()){
-    const row=el('div','item');row.append(el('span','',f.name));
-    row.append(btn('🔊 미리 듣기',()=>{const c=context();c.resume();const s=fxAudio(f.id),b=c.createBuffer(2,s[0].length,c.sampleRate);
-      b.copyToChannel(s[0],0);b.copyToChannel(s[1],1);const n=c.createBufferSource();n.buffer=b;n.connect(c.destination);n.start()}));
-    row.append(btn('➕ 추가',()=>{
-      if(!mix)return say('⚠️ 노래를 먼저 넣어 주세요.');
-      const at=now()>=mix.dur?0:now();placed.push({id:f.id,at,name:f.name});placed.sort((a,b)=>a.at-b.at);dirtySave=true;refresh()},''));
-    if(f.mine){const del=btn('🗑',async()=>{if(!confirm(f.name+' 효과음을 목록에서 지울까요?'))return;
-      custom=custom.filter(x=>x!==f);placed=placed.filter(x=>x.id!==f.id);await store('readwrite',s=>s.delete(f.id)).catch(()=>{});renderFx();refresh()});
-      del.setAttribute('aria-label',f.name+' 지우기');row.append(del)}
-    box.append(row);
-  }
+  const select=$('fxSelect'),keep=select.value;select.textContent='';
+  for(const f of allFx())select.add(new Option(f.name,f.id));
+  if(allFx().some(f=>f.id===keep))select.value=keep;
+  showDelete();
 }
+const picked=()=>allFx().find(f=>f.id===$('fxSelect').value);
+const showDelete=()=>$('fxDelete').hidden=!picked()?.mine;
+$('fxSelect').onchange=showDelete;
+$('fxListen').onclick=()=>{const c=context();c.resume();const s=fxAudio(picked().id),b=c.createBuffer(2,s[0].length,c.sampleRate);
+  b.copyToChannel(s[0],0);b.copyToChannel(s[1],1);const n=c.createBufferSource();n.buffer=b;n.connect(c.destination);n.start()};
+$('fxAdd').onclick=()=>{
+  if(!mix)return say('⚠️ 노래를 먼저 넣어 주세요.');
+  const f=picked(),at=snap(now()>=mix.dur?0:now());placed.push({id:f.id,at,name:f.name});placed.sort((a,b)=>a.at-b.at);dirtySave=true;refresh()};
+$('fxDelete').onclick=async()=>{const f=picked();if(!f?.mine||!confirm(f.name+' 효과음을 목록에서 지울까요?'))return;
+  custom=custom.filter(x=>x!==f);placed=placed.filter(x=>x.id!==f.id);await store('readwrite',s=>s.delete(f.id)).catch(()=>{});renderFx();refresh()};
 function renderPlaced(){
   const box=$('placed');box.textContent='';
   if(!placed.length)return;
@@ -244,19 +304,54 @@ function store(mode,work){return new Promise((ok,no)=>{
   open.onerror=()=>no(open.error);
   open.onsuccess=()=>{const tx=open.result.transaction('fx',mode),req=work(tx.objectStore('fx'));
     tx.oncomplete=()=>{open.result.close();ok(req.result)};tx.onerror=tx.onabort=()=>no(tx.error)}})}
+function cleanVoice(data){
+  const x=data[0];let peak=0;for(const v of x)peak=Math.max(peak,Math.abs(v));
+  if(peak<.01)return null;
+  const loud=peak*.08,pad=Math.floor(context().sampleRate*.02);let a=0,b=x.length-1;
+  while(Math.abs(x[a])<loud)a++;while(Math.abs(x[b])<loud)b--;
+  const cut=x.slice(Math.max(0,a-pad),b+pad*5).map(v=>v*.85/peak);
+  return [cut,cut];
+}
+let recorder=null;
+$('record').onclick=async()=>{
+  if(recorder)return recorder.stop();
+  $('record').disabled=true;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+    stop();context().resume();
+    recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>parts.push(e.data);
+    recorder.onstop=async()=>{
+      stream.getTracks().forEach(t=>t.stop());const type=recorder.mimeType;recorder=null;
+      $('record').textContent='🎤 내 목소리 녹음';
+      try{const raw=await new Blob(parts,{type}).arrayBuffer(),data=cleanVoice(await decode(raw.slice(0)));
+        if(!data)return say('⚠️ 소리가 들리지 않았어요. 다시 녹음해 주세요.');
+        const name=prompt('효과음 이름을 적어 주세요. (예: 앞뒤 뛰기)','내 목소리 '+(custom.length+1));
+        if(name===null)return say('녹음을 버렸어요.');
+        await addMine(name.trim()||'내 목소리',raw,data,true);
+      }catch(e){console.error(e);say('⚠️ 녹음을 읽지 못했어요.')}
+    };
+    recorder.start();$('record').textContent='⏹ 녹음 끝내기';say('🔴 녹음 중… 말한 뒤 녹음 끝내기를 누르세요.');
+  }catch(e){console.error(e);say('⚠️ 마이크를 쓸 수 없어요. 마이크 사용을 허용해 주세요.')}
+  $('record').disabled=false;
+};
+async function addMine(name,raw,data,voice){
+  const id='my-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  custom.push({id,name,data,mine:true});renderFx();$('fxSelect').value=id;showDelete();
+  try{await store('readwrite',s=>s.put({id,name,raw,voice}));say('"'+name+'" 효과음을 추가했어요.')}
+  catch(e){say('⚠️ 추가했지만 이 브라우저에는 저장되지 않아요.')}
+}
 const niceName=n=>n.replace(/\.[^.]+$/,'');
 $('fxFile').onchange=async ev=>{
   const files=[...ev.target.files];ev.target.value='';
   for(const f of files){
-    try{const raw=await f.arrayBuffer(),data=await decode(raw.slice(0));
-      const item={id:'my-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name:niceName(f.name),raw};
-      custom.push({id:item.id,name:item.name,data,mine:true});renderFx();
-      try{await store('readwrite',s=>s.put(item));say('효과음을 추가했어요.')}catch(e){say('⚠️ 추가했지만 이 브라우저에는 저장되지 않아요.')}
+    try{const raw=await f.arrayBuffer();
+      await addMine(niceName(f.name),raw,await decode(raw.slice(0)),false);
     }catch(e){console.error(e);alert(f.name+' 파일은 열 수 없어요.')}
   }
 };
 async function loadMine(){
-  try{for(const item of await store('readonly',s=>s.getAll())){custom.push({id:item.id,name:item.name,data:await decode(item.raw),mine:true})}renderFx()}
+  try{for(const item of await store('readonly',s=>s.getAll())){const data=await decode(item.raw);custom.push({id:item.id,name:item.name,data:item.voice?cleanVoice(data):data,mine:true})}renderFx()}
   catch(e){console.warn(e)}
 }
 /* GitHub 저장소의 effects 폴더에 올린 파일은 자동으로 버튼이 됩니다 */
